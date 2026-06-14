@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🃏 Угадай карту</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --surface2: #1c1c28;
+  --border: #2a2a3d;
+  --gold: #c9a84c;
+  --gold2: #f0d080;
+  --red: #e63946;
+  --green: #2d9e5f;
+  --blue: #4a90d9;
+  --text: #e8e0d0;
+  --muted: #7a7a9a;
+  --spade: #d0d0e8;
+  --club: #d0d0e8;
+  --heart: #e63946;
+  --diamond: #e63946;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Crimson Text', serif;
+  font-size: 17px;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Background pattern */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(201,168,76,0.06) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 90%, rgba(230,57,70,0.05) 0%, transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+h1, h2, h3 { font-family: 'Playfair Display', serif; }
+
+/* ─── SCREENS ─── */
+.screen { display: none; position: relative; z-index: 1; }
+.screen.active { display: block; }
+
+/* ─── HEADER ─── */
+.header {
+  text-align: center;
+  padding: 40px 20px 20px;
+}
+.header h1 {
+  font-size: clamp(2.4rem, 6vw, 4rem);
+  font-weight: 900;
+  background: linear-gradient(135deg, var(--gold), var(--gold2), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+}
+.header .suits {
+  font-size: 1.8rem;
+  letter-spacing: 0.5em;
+  margin-top: 4px;
+  opacity: 0.7;
+}
+.suit-s, .suit-c { color: var(--spade); }
+.suit-h, .suit-d { color: var(--heart); }
+
+/* ─── CONTAINER ─── */
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 0 20px 40px;
+}
+
+/* ─── CARD UI ─── */
+.card-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.playing-card {
+  width: 70px;
+  height: 100px;
+  border-radius: 8px;
+  border: 1.5px solid var(--border);
+  background: var(--surface2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  user-select: none;
+}
+.playing-card:hover { border-color: var(--gold); transform: translateY(-4px); }
+.playing-card.selected {
+  border-color: var(--gold2);
+  background: rgba(201,168,76,0.12);
+  box-shadow: 0 0 16px rgba(201,168,76,0.3);
+  transform: translateY(-6px);
+}
+.playing-card.red .card-rank, .playing-card.red .card-suit { color: var(--heart); }
+.playing-card.black .card-rank, .playing-card.black .card-suit { color: var(--spade); }
+.card-rank { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; }
+.card-suit { font-size: 1.4rem; line-height: 1; }
+
+/* Back face */
+.card-back {
+  background: repeating-linear-gradient(
+    45deg,
+    rgba(201,168,76,0.08),
+    rgba(201,168,76,0.08) 3px,
+    transparent 3px,
+    transparent 8px
+  ), var(--surface2);
+}
+
+/* ─── PANELS ─── */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-bottom: 20px;
+}
+.panel h2 { font-size: 1.4rem; color: var(--gold); margin-bottom: 16px; }
+.panel h3 { font-size: 1.1rem; color: var(--gold2); margin-bottom: 10px; }
+
+/* ─── FORM ─── */
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; margin-bottom: 5px; color: var(--muted); font-size: 0.9rem; letter-spacing: 0.05em; text-transform: uppercase; }
+.form-group input, .form-group select {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 10px 14px;
+  font-size: 1rem;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+.form-group input:focus, .form-group select:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
+.toggle-row { display: flex; align-items: center; gap: 12px; }
+.toggle {
+  width: 46px; height: 24px;
+  background: var(--border);
+  border-radius: 12px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s;
+  flex-shrink: 0;
+}
+.toggle.on { background: var(--gold); }
+.toggle::after {
+  content: '';
+  position: absolute;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: white;
+  top: 3px; left: 3px;
+  transition: left 0.2s;
+}
+.toggle.on::after { left: 25px; }
+
+/* ─── BUTTONS ─── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, var(--gold), #a07828);
+  color: #1a1100;
+  border: none;
+  border-radius: 6px;
+  padding: 11px 22px;
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.03em;
+}
+.btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+.btn:active { transform: translateY(0); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.btn-outline {
+  background: transparent;
+  border: 1px solid var(--gold);
+  color: var(--gold);
+}
+.btn-outline:hover { background: rgba(201,168,76,0.1); }
+.btn-red {
+  background: linear-gradient(135deg, var(--red), #a01020);
+  color: white;
+}
+.btn-green {
+  background: linear-gradient(135deg, var(--green), #1a6e40);
+  color: white;
+}
+.btn-blue {
+  background: linear-gradient(135deg, var(--blue), #2060a0);
+  color: white;
+}
+.btn-sm { padding: 7px 14px; font-size: 0.9rem; }
+.btn-full { width: 100%; justify-content: center; }
+
+/* ─── ROOM LIST ─── */
+.room-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  transition: border-color 0.2s;
+}
+.room-item:hover { border-color: var(--gold); }
+.room-info { flex: 1; }
+.room-name { font-weight: 600; font-family: 'Playfair Display', serif; }
+.room-meta { color: var(--muted); font-size: 0.88rem; }
+.badge {
+  font-size: 0.78rem;
+  padding: 2px 8px;
+  border-radius: 20px;
+  display: inline-block;
+  margin-left: 6px;
+}
+.badge-gold { background: rgba(201,168,76,0.15); color: var(--gold); border: 1px solid rgba(201,168,76,0.3); }
+.badge-green { background: rgba(45,158,95,0.15); color: var(--green); border: 1px solid rgba(45,158,95,0.3); }
+
+/* ─── PLAYER STATUS ─── */
+.players-row { display: grid; grid-template-columns: 1fr auto 1fr; gap: 16px; align-items: center; }
+.player-card-ui {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+.player-card-ui.active { border-color: var(--gold); }
+.player-card-ui.you { border-color: var(--blue); }
+.player-name-big { font-family: 'Playfair Display', serif; font-size: 1.2rem; font-weight: 700; }
+.vs-badge { font-family: 'Playfair Display', serif; font-size: 1.6rem; color: var(--muted); text-align: center; }
+.chip-count { color: var(--gold); font-size: 0.9rem; margin-top: 4px; }
+.lie-badge { font-size: 0.8rem; padding: 2px 8px; border-radius: 20px; display: inline-block; margin-top: 6px; }
+.lie-available { background: rgba(230,57,70,0.15); color: var(--red); border: 1px solid rgba(230,57,70,0.3); }
+.lie-used { background: rgba(100,100,100,0.15); color: var(--muted); border: 1px solid var(--border); text-decoration: line-through; }
+
+/* ─── CARD PICKER ─── */
+#card-picker, #guess-picker {
+  overflow-x: auto;
+  overflow-y: visible;
+  padding-bottom: 8px;
+}
+.deck-grid {
+  display: grid;
+  grid-template-columns: repeat(13, 54px);
+  gap: 4px;
+  min-width: max-content;
+}
+@media(max-width: 600px) {
+  .deck-grid { grid-template-columns: repeat(13, 44px); gap: 3px; }
+  .deck-grid .playing-card { width: 44px; height: 64px; }
+  .deck-grid .card-rank { font-size: 0.82rem; }
+  .deck-grid .card-suit { font-size: 1rem; }
+}
+.suit-label {
+  font-size: 1.6rem;
+  text-align: center;
+  padding: 8px 0 4px;
+}
+
+/* ─── QA LOG ─── */
+.qa-entry {
+  padding: 10px 14px;
+  border-left: 3px solid var(--border);
+  margin-bottom: 8px;
+  font-size: 0.95rem;
+  animation: fadeIn 0.3s ease;
+}
+.qa-entry.yes { border-left-color: var(--green); }
+.qa-entry.no  { border-left-color: var(--red); }
+.qa-question { color: var(--muted); }
+.qa-answer { font-weight: 600; margin-top: 2px; }
+.qa-answer.yes { color: var(--green); }
+.qa-answer.no  { color: var(--red); }
+.qa-lie { color: var(--red); font-size: 0.8rem; font-style: italic; }
+
+/* ─── QUESTIONS ─── */
+.questions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+@media(max-width: 500px) { .questions-grid { grid-template-columns: 1fr; } }
+.q-btn {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  padding: 10px 12px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.92rem;
+  transition: all 0.15s;
+  line-height: 1.3;
+}
+.q-btn:hover { border-color: var(--gold); background: rgba(201,168,76,0.08); }
+.q-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.q-category { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 3px; }
+
+/* ─── ANSWER PANEL ─── */
+.answer-panel {
+  background: rgba(201,168,76,0.07);
+  border: 1px solid var(--gold);
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+  animation: pulse 1s ease infinite alternate;
+}
+@keyframes pulse { from { box-shadow: 0 0 0 rgba(201,168,76,0); } to { box-shadow: 0 0 16px rgba(201,168,76,0.2); } }
+.answer-question-text { font-size: 1.1rem; margin-bottom: 16px; }
+.answer-btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+/* ─── TURN INDICATOR ─── */
+.turn-indicator {
+  text-align: center;
+  padding: 10px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-family: 'Playfair Display', serif;
+  font-size: 1rem;
+  letter-spacing: 0.05em;
+}
+.turn-indicator.yours { background: rgba(74,144,217,0.12); color: var(--blue); border: 1px solid rgba(74,144,217,0.3); }
+.turn-indicator.theirs { background: rgba(122,122,154,0.08); color: var(--muted); border: 1px solid var(--border); }
+
+/* ─── GAME OVER ─── */
+.result-banner {
+  text-align: center;
+  padding: 30px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+.result-banner.win { background: rgba(45,158,95,0.12); border: 1px solid rgba(45,158,95,0.4); }
+.result-banner.lose { background: rgba(230,57,70,0.10); border: 1px solid rgba(230,57,70,0.3); }
+.result-title { font-size: 2.2rem; font-weight: 900; margin-bottom: 8px; }
+.result-title.win { color: var(--green); }
+.result-title.lose { color: var(--red); }
+.result-card-reveal { display: flex; gap: 20px; justify-content: center; margin: 16px 0; flex-wrap: wrap; }
+.result-card-box { text-align: center; }
+.result-label { font-size: 0.85rem; color: var(--muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.05em; }
+.big-card {
+  width: 90px; height: 130px;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: var(--surface2);
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  margin: 0 auto;
+}
+.big-card .card-rank { font-size: 1.5rem; }
+.big-card .card-suit { font-size: 2rem; }
+
+/* ─── PHASE HEADERS ─── */
+.phase-title {
+  text-align: center;
+  font-size: 1.5rem;
+  color: var(--gold);
+  margin: 20px 0 16px;
+  font-family: 'Playfair Display', serif;
+}
+
+/* ─── CHIPS ─── */
+.chips-display {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+.chip { font-size: 0.88rem; }
+.chip-amount { color: var(--gold); font-weight: 600; font-size: 1rem; }
+
+/* ─── MISC ─── */
+.divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+.text-muted { color: var(--muted); }
+.text-gold { color: var(--gold); }
+.text-center { text-align: center; }
+.mb-8 { margin-bottom: 8px; }
+.mb-16 { margin-bottom: 16px; }
+.mt-16 { margin-top: 16px; }
+.flex { display: flex; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.flex-wrap { flex-wrap: wrap; }
+.justify-center { justify-content: center; }
+
+/* ─── NOTIFICATIONS ─── */
+#toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 24px;
+  font-size: 1rem;
+  transition: transform 0.3s ease;
+  z-index: 9999;
+  max-width: 90vw;
+  text-align: center;
+  pointer-events: none;
+}
+#toast.show { transform: translateX(-50%) translateY(0); }
+#toast.error { border-color: var(--red); color: var(--red); }
+#toast.success { border-color: var(--green); color: var(--green); }
+#toast.info { border-color: var(--gold); color: var(--gold); }
+
+/* ─── CONNECTING ─── */
+#connecting {
+  position: fixed;
+  inset: 0;
+  background: rgba(10,10,15,0.95);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  flex-direction: column;
+  gap: 16px;
+}
+.spinner {
+  width: 40px; height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ─── SCROLLABLE LOG ─── */
+.qa-log-wrap {
+  max-height: 260px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.qa-log-wrap::-webkit-scrollbar { width: 4px; }
+.qa-log-wrap::-webkit-scrollbar-track { background: transparent; }
+.qa-log-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+/* ─── RESPONSIVE ─── */
+@media(max-width: 600px) {
+  .players-row { grid-template-columns: 1fr 30px 1fr; gap: 8px; }
+  .playing-card { width: 50px; height: 72px; }
+  .playing-card .card-rank { font-size: 0.85rem; }
+  .playing-card .card-suit { font-size: 1.1rem; }
+}
+
+/* ─── WAITING ANIMATION ─── */
+.waiting-dots::after {
+  content: '';
+  animation: dots 1.5s steps(4, end) infinite;
+}
+@keyframes dots {
+  0%   { content: ''; }
+  25%  { content: '.'; }
+  50%  { content: '..'; }
+  75%  { content: '...'; }
+}
+
+/* ─── SECRET CARD DISPLAY ─── */
+.my-secret-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 114px;
+  border-radius: 8px;
+  background: var(--surface2);
+  border: 2px solid var(--gold);
+  box-shadow: 0 0 20px rgba(201,168,76,0.25);
+}
+.my-secret-card.red .card-rank, .my-secret-card.red .card-suit { color: var(--heart); }
+.my-secret-card.black .card-rank, .my-secret-card.black .card-suit { color: var(--spade); }
+.my-secret-card .card-rank { font-size: 1.3rem; font-family: 'Playfair Display', serif; font-weight: 700; }
+.my-secret-card .card-suit { font-size: 1.8rem; }
+
+/* Progress bar */
+.progress-bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--gold), var(--gold2));
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+/* ─── EXIT BUTTON (top-right) ─── */
+.screen-exit-btn {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 50;
+}
+
+/* ─── OPPONENT LEFT MODAL ─── */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10,10,15,0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  animation: fadeIn 0.2s ease;
+}
+.modal-overlay.hidden { display: none; }
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--red);
+  border-radius: 14px;
+  padding: 32px 28px;
+  max-width: 380px;
+  width: 90%;
+  text-align: center;
+  box-shadow: 0 0 40px rgba(230,57,70,0.2);
+}
+.modal-icon { font-size: 3rem; margin-bottom: 12px; }
+.modal-title { font-family: 'Playfair Display', serif; font-size: 1.5rem; color: var(--red); margin-bottom: 8px; }
+.modal-desc { color: var(--muted); margin-bottom: 24px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div id="connecting">
+  <div class="spinner"></div>
+  <div style="color:var(--gold); font-family:'Playfair Display',serif;">Подключение к серверу<span class="waiting-dots"></span></div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ════════════ OPPONENT LEFT MODAL ════════════ -->
+<div id="opponent-left-modal" class="modal-overlay hidden">
+  <div class="modal-box">
+    <div class="modal-icon">🚪</div>
+    <div class="modal-title">Соперник покинул игру</div>
+    <div id="opponent-left-desc" class="modal-desc">Ваш соперник вышел из комнаты.</div>
+    <button class="btn btn-red btn-full" onclick="confirmLeaveAfterOpponent()">Покинуть комнату</button>
+  </div>
+</div>
+
+<!-- ════════════ SCREEN: LOBBY ════════════ -->
+<div id="screen-lobby" class="screen active">
+  <div class="header">
+    <h1>Угадай карту</h1>
+    <div class="suits"><span class="suit-s">♠</span><span class="suit-h">♥</span><span class="suit-d">♦</span><span class="suit-c">♣</span></div>
+  </div>
+  <div class="container">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;" class="lobby-grid">
+
+      <!-- Create Room -->
+      <div class="panel">
+        <h2>Создать комнату</h2>
+        <div class="form-group">
+          <label>Ваше имя</label>
+          <input id="create-name" type="text" placeholder="Игрок 1" maxlength="20">
+        </div>
+        <div class="form-group">
+          <label>Название комнаты</label>
+          <input id="create-room-name" type="text" placeholder="Моя комната" maxlength="30">
+        </div>
+        <div class="form-group">
+          <div class="toggle-row">
+            <div id="bet-toggle" class="toggle" onclick="toggleBetting()"></div>
+            <label style="margin:0;text-transform:none;color:var(--text);">Ставки включены</label>
+          </div>
+        </div>
+        <div id="bet-amount-group" class="form-group" style="display:none;">
+          <label>Размер ставки (фишки)</label>
+          <input id="bet-amount" type="number" value="100" min="10" max="9999">
+        </div>
+        <button class="btn btn-full" onclick="createRoom()">Создать игру</button>
+      </div>
+
+      <!-- Join Room -->
+      <div class="panel">
+        <h2>Присоединиться</h2>
+        <div class="form-group">
+          <label>Ваше имя</label>
+          <input id="join-name" type="text" placeholder="Игрок 2" maxlength="20">
+        </div>
+        <div class="form-group">
+          <label>Код комнаты</label>
+          <input id="join-code" type="text" placeholder="XXXXXX" maxlength="6" style="text-transform:uppercase;font-size:1.2rem;letter-spacing:0.2em;">
+        </div>
+        <button class="btn btn-full btn-outline" onclick="joinRoom()">Войти в комнату</button>
+
+        <hr class="divider">
+        <h3>Открытые комнаты</h3>
+        <div id="rooms-list">
+          <div class="text-muted text-center" style="padding:16px 0;font-size:0.95rem;">Нет открытых комнат</div>
+        </div>
+        <button class="btn btn-sm btn-outline" onclick="refreshRooms()" style="margin-top:8px;">↻ Обновить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ SCREEN: WAITING ════════════ -->
+<div id="screen-waiting" class="screen">
+  <div class="header"><h1>Угадай карту</h1></div>
+  <div class="container">
+    <div class="panel text-center">
+      <h2>Ожидание соперника</h2>
+      <div style="margin:20px 0;">
+        <div style="font-size:0.9rem;color:var(--muted);margin-bottom:8px;">Код вашей комнаты</div>
+        <div id="room-code-display" style="font-size:3rem;font-family:'Playfair Display',serif;color:var(--gold);letter-spacing:0.3em;"></div>
+      </div>
+      <div style="color:var(--muted);margin-bottom:24px;">Поделитесь кодом с другом<span class="waiting-dots"></span></div>
+      <div id="waiting-player-list" style="margin-bottom:20px;"></div>
+      <button class="btn btn-sm btn-outline btn-red" onclick="leaveRoom()">Покинуть</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ SCREEN: BETTING ════════════ -->
+<div id="screen-betting" class="screen">
+  <div class="header"><h1>Угадай карту</h1></div>
+  <div class="container">
+    <div class="panel">
+      <h2 class="text-center">Делаем ставки</h2>
+      <div id="betting-info" class="text-center" style="margin-bottom:20px;"></div>
+      <div id="betting-players" style="margin-bottom:20px;"></div>
+      <div class="text-center">
+        <button class="btn" id="btn-ready-bet" onclick="playerReady()">Принять ставку и готов</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ SCREEN: CARD SELECTION ════════════ -->
+<div id="screen-select" class="screen">
+  <div class="header"><h1>Угадай карту</h1></div>
+  <button class="btn btn-sm btn-red screen-exit-btn" onclick="leaveRoomFromGame()">🚪 Выйти</button>
+  <div class="container">
+    <div class="panel">
+      <h2>Выберите вашу тайную карту</h2>
+      <p class="text-muted mb-16">Соперник будет задавать вопросы, чтобы угадать её</p>
+      <div id="card-picker">
+        <!-- Generated by JS -->
+      </div>
+      <hr class="divider">
+      <div class="flex gap-12 justify-center flex-wrap">
+        <button class="btn btn-green" id="btn-confirm-card" onclick="confirmCard()" disabled>Загадать карту</button>
+        <button class="btn btn-outline" onclick="randomCard()">🎲 Случайная</button>
+      </div>
+    </div>
+    <div id="select-status" class="panel text-center" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ════════════ SCREEN: GAME ════════════ -->
+<div id="screen-game" class="screen">
+  <button class="btn btn-sm btn-red screen-exit-btn" onclick="leaveRoomFromGame()">🚪 Выйти</button>
+  <div class="container" style="padding-top:20px;">
+
+    <!-- Players status bar -->
+    <div id="game-players-row" class="players-row mb-16"></div>
+
+    <!-- My secret card reminder -->
+    <div class="panel" id="my-card-panel" style="text-align:center;padding:16px;">
+      <div style="font-size:0.85rem;color:var(--muted);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.05em;">Ваша тайная карта</div>
+      <div id="my-secret-display"></div>
+    </div>
+
+    <!-- Progress -->
+    <div class="panel" style="padding:16px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:8px;font-size:0.88rem;">
+        <span class="text-muted">Вопросов задано</span>
+        <span id="questions-progress" class="text-gold"></span>
+      </div>
+      <div class="progress-bar"><div id="progress-fill" class="progress-fill" style="width:0%"></div></div>
+    </div>
+
+    <!-- Turn indicator -->
+    <div id="turn-indicator" class="turn-indicator yours">Ваш ход — задайте вопрос</div>
+
+    <!-- Pending answer (shown only to answerer) -->
+    <div id="answer-panel" style="display:none;" class="answer-panel mb-16 panel">
+      <div style="font-size:0.85rem;color:var(--muted);margin-bottom:8px;">Вопрос от соперника:</div>
+      <div id="pending-question-text" class="answer-question-text"></div>
+      <div class="answer-btns">
+        <button class="btn btn-green" onclick="answerQuestion(true, false)">✓ Да</button>
+        <button class="btn btn-red" onclick="answerQuestion(false, false)">✗ Нет</button>
+        <button class="btn btn-outline" id="btn-lie" onclick="answerQuestion(null, true)" title="Солги один раз">🎭 Солгать</button>
+      </div>
+    </div>
+
+    <!-- Questions -->
+    <div id="questions-panel" class="panel" style="display:none;">
+      <h3>Задайте вопрос сопернику</h3>
+      <div id="questions-grid" class="questions-grid"></div>
+      <hr class="divider">
+      <div class="text-center">
+        <button class="btn btn-outline btn-red" onclick="showGuessPanel()" style="margin-top:4px;">🎯 Угадать карту</button>
+      </div>
+    </div>
+
+    <!-- Guess panel -->
+    <div id="guess-panel" class="panel" style="display:none;">
+      <h3>Угадайте карту соперника</h3>
+      <div id="guess-picker"></div>
+      <hr class="divider">
+      <div class="flex gap-12 justify-center flex-wrap">
+        <button class="btn btn-green" id="btn-confirm-guess" onclick="confirmGuess()" disabled>🎯 Назвать карту!</button>
+        <button class="btn btn-outline" onclick="hideGuessPanel()">← Назад</button>
+      </div>
+    </div>
+
+    <!-- Q&A Log -->
+    <div class="panel">
+      <h3>История вопросов</h3>
+      <div id="qa-log" class="qa-log-wrap">
+        <div class="text-muted text-center" style="padding:16px;font-size:0.95rem;">Вопросов ещё не задавали</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ════════════ SCREEN: GAME OVER ════════════ -->
+<div id="screen-gameover" class="screen">
+  <div class="header"><h1>Угадай карту</h1></div>
+  <div class="container">
+    <div id="gameover-result"></div>
+
+    <!-- Full Q&A Review -->
+    <div class="panel">
+      <h3>Лог вопросов и ответов</h3>
+      <div id="gameover-qa-log" class="qa-log-wrap"></div>
+    </div>
+
+    <!-- Chips -->
+    <div class="panel" id="gameover-chips" style="display:none;">
+      <h3 class="text-center">Фишки</h3>
+      <div id="chips-row" class="chips-display"></div>
+    </div>
+
+    <div class="flex gap-12 justify-center flex-wrap mt-16">
+      <button class="btn" onclick="requestRematch()">🔄 Реванш</button>
+      <button class="btn btn-outline" onclick="goLobby()">🏠 В лобби</button>
+    </div>
+    <div id="rematch-status" class="text-muted text-center mt-16" style="display:none;"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════ -->
+<style>
+@media(max-width:600px){
+  .lobby-grid { grid-template-columns:1fr !important; }
+}
+</style>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+const State = {
+  ws: null,
+  connected: false,
+  myPlayerId: null,
+  roomId: null,
+  room: null,
+  selectedCard: null,      // {suitIdx, rankIdx}
+  selectedGuess: null,
+  pendingQuestion: null,   // {questionId, questionText, askerId}
+  mySecretCard: null,      // stored locally for display
+};
+
+// ═══════════════════════════════════════
+// CARD DATA
+// ═══════════════════════════════════════
+const SUITS = ['♠','♥','♦','♣'];
+const SUIT_NAMES = ['Пики','Червы','Бубны','Трефы'];
+const SUIT_COLORS = ['black','red','red','black'];
+const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+
+function cardDisplay(suitIdx, rankIdx) {
+  return { suit: SUITS[suitIdx], rank: RANKS[rankIdx], color: SUIT_COLORS[suitIdx] };
+}
+
+// ═══════════════════════════════════════
+// WEBSOCKET
+// ═══════════════════════════════════════
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const url = `${proto}://${location.host}/ws`;
+  State.ws = new WebSocket(url);
+
+  State.ws.onopen = () => {
+    State.connected = true;
+    document.getElementById('connecting').style.display = 'none';
+    send({ type: 'list_rooms' });
+  };
+
+  State.ws.onmessage = e => {
+    try { handleMessage(JSON.parse(e.data)); }
+    catch(ex) { console.error('Parse error', ex); }
+  };
+
+  State.ws.onclose = () => {
+    State.connected = false;
+    document.getElementById('connecting').style.display = 'flex';
+    setTimeout(connect, 2000);
+  };
+
+  State.ws.onerror = () => State.ws.close();
+}
+
+function send(obj) {
+  if (State.ws && State.ws.readyState === WebSocket.OPEN)
+    State.ws.send(JSON.stringify(obj));
+}
+
+// ═══════════════════════════════════════
+// MESSAGE HANDLER
+// ═══════════════════════════════════════
+function handleMessage(msg) {
+  console.log('←', msg.type, msg);
+  switch(msg.type) {
+    case 'room_created':
+      State.myPlayerId = msg.yourPlayerId;
+      State.roomId = msg.room.id;
+      State.room = msg.room;
+      showScreen('screen-waiting');
+      updateWaitingScreen();
+      break;
+
+    case 'joined_room':
+      State.myPlayerId = msg.yourPlayerId;
+      State.roomId = msg.room.id;
+      State.room = msg.room;
+      handleRoomPhase(msg.room);
+      break;
+
+    case 'room_state':
+      State.room = msg.room;
+      if (msg.yourPlayerId) State.myPlayerId = msg.yourPlayerId;
+      handleRoomPhase(msg.room);
+      break;
+
+    case 'rooms_list':
+      renderRoomsList(msg.rooms);
+      break;
+
+    case 'card_selected':
+      toast('Карта загадана!', 'success');
+      break;
+
+    case 'question_asked':
+      State.pendingQuestion = {
+        questionId: msg.questionId,
+        questionText: msg.questionText,
+        askerId: msg.askerId,
+        askerName: msg.askerName
+      };
+      showAnswerPanel();
+      toast(`${msg.askerName} задаёт вопрос...`, 'info');
+      break;
+
+    case 'question_answered':
+      State.pendingQuestion = null;
+      renderQALog(State.room ? State.room.qaLog : []);
+      updateGameScreen();
+      break;
+
+    case 'game_over':
+      showGameOver(msg);
+      break;
+
+    case 'opponent_disconnected':
+      showOpponentLeftModal(msg.opponentName);
+      break;
+
+    case 'error':
+      toast(msg.message, 'error');
+      break;
+  }
+}
+
+// ═══════════════════════════════════════
+// PHASE ROUTING
+// ═══════════════════════════════════════
+function handleRoomPhase(room) {
+  switch(room.phase) {
+    case 'WaitingForPlayers':
+      showScreen('screen-waiting');
+      updateWaitingScreen();
+      break;
+    case 'BettingPhase':
+      showScreen('screen-betting');
+      updateBettingScreen();
+      break;
+    case 'CardSelection':
+      showScreen('screen-select');
+      updateSelectScreen();
+      break;
+    case 'QuestionRound':
+    case 'Guessing':
+      showScreen('screen-game');
+      updateGameScreen();
+      break;
+    case 'GameOver':
+      // Game over comes via game_over message, but if reconnecting:
+      break;
+  }
+}
+
+// ═══════════════════════════════════════
+// LOBBY ACTIONS
+// ═══════════════════════════════════════
+let bettingEnabled = false;
+
+function toggleBetting() {
+  bettingEnabled = !bettingEnabled;
+  document.getElementById('bet-toggle').classList.toggle('on', bettingEnabled);
+  document.getElementById('bet-amount-group').style.display = bettingEnabled ? 'block' : 'none';
+}
+
+function createRoom() {
+  const name = document.getElementById('create-name').value.trim() || 'Игрок 1';
+  const roomName = document.getElementById('create-room-name').value.trim();
+  const betAmount = parseInt(document.getElementById('bet-amount').value) || 100;
+  send({
+    type: 'create_room',
+    playerName: name,
+    roomName: roomName,
+    bettingEnabled,
+    betAmount: bettingEnabled ? betAmount : 0
+  });
+}
+
+function joinRoom() {
+  const name = document.getElementById('join-name').value.trim() || 'Игрок 2';
+  const code = document.getElementById('join-code').value.trim().toUpperCase();
+  if (!code) { toast('Введите код комнаты', 'error'); return; }
+  send({ type: 'join_room', playerName: name, roomId: code });
+}
+
+function joinRoomById(id) {
+  const name = document.getElementById('join-name').value.trim() || 'Игрок 2';
+  if (!name) { toast('Введите ваше имя', 'error'); return; }
+  send({ type: 'join_room', playerName: name, roomId: id });
+}
+
+function refreshRooms() {
+  send({ type: 'list_rooms' });
+}
+
+function renderRoomsList(rooms) {
+  const el = document.getElementById('rooms-list');
+  if (!rooms || rooms.length === 0) {
+    el.innerHTML = '<div class="text-muted text-center" style="padding:16px 0;font-size:0.95rem;">Нет открытых комнат</div>';
+    return;
+  }
+  el.innerHTML = rooms.map(r => `
+    <div class="room-item">
+      <div class="room-info">
+        <div class="room-name">${esc(r.name)} <span class="text-muted" style="font-size:0.85rem;">#${r.id}</span>
+          ${r.bettingEnabled ? `<span class="badge badge-gold">🪙 ${r.betAmount}</span>` : ''}
+        </div>
+        <div class="room-meta">${r.playerCount}/2 игрока</div>
+      </div>
+      <button class="btn btn-sm" onclick="joinRoomById('${r.id}')">Войти</button>
+    </div>
+  `).join('');
+}
+
+function leaveRoom() {
+  State.roomId = null;
+  State.myPlayerId = null;
+  State.room = null;
+  showScreen('screen-lobby');
+  refreshRooms();
+}
+
+function leaveRoomFromGame() {
+  if (State.roomId && State.myPlayerId) {
+    send({ type: 'leave_room', playerId: State.myPlayerId, roomId: State.roomId });
+  }
+  State.roomId = null;
+  State.myPlayerId = null;
+  State.room = null;
+  State.mySecretCard = null;
+  State.selectedCard = null;
+  State.selectedGuess = null;
+  State.pendingQuestion = null;
+  hideOpponentLeftModal();
+  showScreen('screen-lobby');
+  refreshRooms();
+}
+
+function showOpponentLeftModal(opponentName) {
+  const desc = document.getElementById('opponent-left-desc');
+  desc.textContent = `${opponentName || 'Соперник'} покинул комнату. Игра не может продолжаться.`;
+  document.getElementById('opponent-left-modal').classList.remove('hidden');
+}
+
+function hideOpponentLeftModal() {
+  document.getElementById('opponent-left-modal').classList.add('hidden');
+}
+
+function confirmLeaveAfterOpponent() {
+  leaveRoomFromGame();
+}
+
+function goLobby() {
+  State.roomId = null;
+  State.myPlayerId = null;
+  State.room = null;
+  State.mySecretCard = null;
+  State.selectedCard = null;
+  State.selectedGuess = null;
+  showScreen('screen-lobby');
+  refreshRooms();
+}
+
+// ═══════════════════════════════════════
+// WAITING SCREEN
+// ═══════════════════════════════════════
+function updateWaitingScreen() {
+  const room = State.room;
+  if (!room) return;
+  document.getElementById('room-code-display').textContent = room.id;
+  const list = document.getElementById('waiting-player-list');
+  list.innerHTML = room.players.map(p =>
+    `<div style="font-size:1.1rem;margin-bottom:6px;">${p.id === State.myPlayerId ? '👤' : '🧑'} ${esc(p.name)}</div>`
+  ).join('');
+}
+
+// ═══════════════════════════════════════
+// BETTING SCREEN
+// ═══════════════════════════════════════
+function updateBettingScreen() {
+  const room = State.room;
+  if (!room) return;
+  document.getElementById('betting-info').innerHTML = `
+    <div style="font-size:1.1rem;margin-bottom:8px;">Ставка за игру: <span class="text-gold" style="font-size:1.3rem;font-weight:700;">${room.betAmount} фишек</span></div>
+    <div class="text-muted">Примите ставку, чтобы продолжить</div>
+  `;
+  const me = room.players.find(p => p.id === State.myPlayerId);
+  document.getElementById('betting-players').innerHTML = `
+    <div class="chips-display">
+      ${room.players.map(p => `
+        <div class="chip" style="text-align:center;">
+          <div style="font-family:'Playfair Display',serif;">${esc(p.name)} ${p.id === State.myPlayerId ? '(вы)' : ''}</div>
+          <div class="chip-amount">🪙 ${p.chips}</div>
+          <div style="font-size:0.85rem;color:var(--muted);">${p.status === 'Ready' ? '✓ Готов' : 'Ожидает...'}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  const btn = document.getElementById('btn-ready-bet');
+  if (me?.status === 'Ready') {
+    btn.textContent = 'Ожидаем соперника...';
+    btn.disabled = true;
+  }
+}
+
+function playerReady() {
+  send({ type: 'ready', playerId: State.myPlayerId, roomId: State.roomId });
+}
+
+// ═══════════════════════════════════════
+// CARD SELECTION
+// ═══════════════════════════════════════
+function updateSelectScreen() {
+  buildCardPicker('card-picker', (suitIdx, rankIdx) => {
+    State.selectedCard = {suitIdx, rankIdx};
+    document.getElementById('btn-confirm-card').disabled = false;
+  });
+
+  const room = State.room;
+  const me = room?.players.find(p => p.id === State.myPlayerId);
+  const opp = room?.players.find(p => p.id !== State.myPlayerId);
+
+  const status = document.getElementById('select-status');
+  if (me?.hasCard) {
+    status.style.display = 'block';
+    status.innerHTML = `<div class="text-green" style="font-size:1.1rem;">✓ Ваша карта загадана</div>
+      ${opp && !opp.hasCard ? `<div class="text-muted mt-16">Ожидаем ${esc(opp.name)}<span class="waiting-dots"></span></div>` : ''}`;
+  }
+}
+
+function buildCardPicker(containerId, onSelect) {
+  const container = document.getElementById(containerId);
+  let html = '';
+  SUITS.forEach((suit, si) => {
+    html += `<div class="suit-label" style="color:${SUIT_COLORS[si]==='red'?'var(--heart)':'var(--spade)'}">${suit}</div>`;
+    html += '<div class="deck-grid">';
+    RANKS.forEach((rank, ri) => {
+      html += `
+        <div class="playing-card ${SUIT_COLORS[si]}" id="card-${containerId}-${si}-${ri}"
+          onclick="selectCardInPicker('${containerId}',${si},${ri})">
+          <div class="card-rank">${rank}</div>
+          <div class="card-suit">${suit}</div>
+        </div>`;
+    });
+    html += '</div>';
+  });
+  container.innerHTML = html;
+}
+
+function selectCardInPicker(containerId, si, ri) {
+  // Clear previous selection
+  container_cards(containerId).forEach(el => el.classList.remove('selected'));
+  document.getElementById(`card-${containerId}-${si}-${ri}`).classList.add('selected');
+  if (containerId === 'card-picker') {
+    State.selectedCard = {suitIdx: si, rankIdx: ri};
+    document.getElementById('btn-confirm-card').disabled = false;
+  } else if (containerId === 'guess-picker') {
+    State.selectedGuess = {suitIdx: si, rankIdx: ri};
+    document.getElementById('btn-confirm-guess').disabled = false;
+  }
+}
+
+function container_cards(containerId) {
+  return Array.from(document.querySelectorAll(`#${containerId} .playing-card`));
+}
+
+function randomCard() {
+  const si = Math.floor(Math.random() * 4);
+  const ri = Math.floor(Math.random() * 13);
+  container_cards('card-picker').forEach(el => el.classList.remove('selected'));
+  const el = document.getElementById(`card-card-picker-${si}-${ri}`);
+  if (el) el.classList.add('selected');
+  State.selectedCard = {suitIdx: si, rankIdx: ri};
+  document.getElementById('btn-confirm-card').disabled = false;
+}
+
+function confirmCard() {
+  if (!State.selectedCard) return;
+  const {suitIdx, rankIdx} = State.selectedCard;
+  // Store locally for display
+  const cd = cardDisplay(suitIdx, rankIdx);
+  State.mySecretCard = {suitIdx, rankIdx, ...cd};
+  send({
+    type: 'select_card',
+    playerId: State.myPlayerId,
+    roomId: State.roomId,
+    suitIndex: suitIdx,
+    rankIndex: rankIdx,
+    random: false
+  });
+}
+
+// ═══════════════════════════════════════
+// GAME SCREEN
+// ═══════════════════════════════════════
+function updateGameScreen() {
+  const room = State.room;
+  if (!room) return;
+
+  const me = room.players.find(p => p.id === State.myPlayerId);
+  const opp = room.players.find(p => p.id !== State.myPlayerId);
+
+  // Players row
+  document.getElementById('game-players-row').innerHTML = `
+    <div class="player-card-ui you${room.currentTurnPlayerId === State.myPlayerId ? ' active' : ''}">
+      <div class="player-name-big">👤 ${esc(me?.name||'')}</div>
+      <div class="chip-count">🪙 ${me?.chips||0}</div>
+      <div class="${me?.lieUsed ? 'lie-badge lie-used' : 'lie-badge lie-available'}">
+        ${me?.lieUsed ? '🎭 Ложь использована' : '🎭 Ложь доступна'}
+      </div>
+    </div>
+    <div class="vs-badge">VS</div>
+    <div class="player-card-ui${room.currentTurnPlayerId !== State.myPlayerId ? ' active' : ''}">
+      <div class="player-name-big">🧑 ${esc(opp?.name||'???')}</div>
+      <div class="chip-count">🪙 ${opp?.chips||0}</div>
+      <div class="${opp?.lieUsed ? 'lie-badge lie-used' : 'lie-badge lie-available'}">
+        ${opp?.lieUsed ? '🎭 Ложь использована' : '🎭 Ложь доступна'}
+      </div>
+    </div>
+  `;
+
+  // My secret card
+  if (State.mySecretCard) {
+    const c = State.mySecretCard;
+    document.getElementById('my-secret-display').innerHTML = `
+      <div class="my-secret-card ${c.color}">
+        <div class="card-rank">${c.rank}</div>
+        <div class="card-suit">${c.suit}</div>
+      </div>
+    `;
+  }
+
+  // Progress
+  const asked = Object.values(room.questionsAsked||{}).reduce((a,b)=>a+b,0);
+  const total = (room.maxQuestionsPerPlayer||5) * 2;
+  document.getElementById('questions-progress').textContent = `${asked} / ${total}`;
+  document.getElementById('progress-fill').style.width = `${Math.min(100, asked/total*100)}%`;
+
+  const myTurn = room.currentTurnPlayerId === State.myPlayerId;
+  const myQuestionsAsked = (room.questionsAsked||{})[State.myPlayerId] || 0;
+  const maxQ = room.maxQuestionsPerPlayer || 5;
+
+  // Turn indicator
+  const ti = document.getElementById('turn-indicator');
+  if (room.phase === 'Guessing') {
+    ti.className = 'turn-indicator yours';
+    ti.textContent = '🎯 Время угадывать! Назовите карту соперника';
+  } else if (State.pendingQuestion) {
+    ti.className = 'turn-indicator theirs';
+    ti.textContent = 'Ответьте на вопрос соперника';
+  } else if (myTurn) {
+    ti.className = 'turn-indicator yours';
+    ti.textContent = myQuestionsAsked >= maxQ ? '🎯 Ваши вопросы закончились — угадывайте!' : '💬 Ваш ход — задайте вопрос';
+  } else {
+    ti.className = 'turn-indicator theirs';
+    ti.textContent = `Ход ${esc(opp?.name||'соперника')}`;
+  }
+
+  // Answer panel
+  const ap = document.getElementById('answer-panel');
+  if (State.pendingQuestion && !myTurn) {
+    ap.style.display = 'block';
+    document.getElementById('pending-question-text').textContent = State.pendingQuestion.questionText;
+    const lieBtn = document.getElementById('btn-lie');
+    lieBtn.disabled = me?.lieUsed || false;
+    lieBtn.style.display = me?.lieUsed ? 'none' : 'inline-flex';
+  } else {
+    ap.style.display = 'none';
+  }
+
+  // Questions panel
+  const qp = document.getElementById('questions-panel');
+  const gp = document.getElementById('guess-panel');
+  if (room.phase === 'Guessing') {
+    qp.style.display = 'none';
+    gp.style.display = 'block';
+    buildGuessPicker();
+  } else if (myTurn && !State.pendingQuestion) {
+    qp.style.display = 'block';
+    if (!document.getElementById('questions-grid').children.length)
+      buildQuestionsGrid();
+  } else {
+    qp.style.display = 'none';
+  }
+
+  // QA log
+  renderQALog(room.qaLog||[]);
+}
+
+function buildQuestionsGrid() {
+  const grid = document.getElementById('questions-grid');
+  const room = State.room;
+  const usedIds = (room?.qaLog||[]).map(e=>e.questionId);
+  const questions = room?.questions || [];
+  grid.innerHTML = questions.map(q => `
+    <button class="q-btn" onclick="askQuestion(${q.id})" ${usedIds.includes(q.id)?'disabled':''}>
+      <span class="q-category">${q.category}</span>
+      ${esc(q.text)}
+    </button>
+  `).join('');
+}
+
+function buildGuessPicker() {
+  const gp = document.getElementById('guess-picker');
+  if (!gp.children.length || gp.dataset.built !== '1') {
+    buildCardPicker('guess-picker', (si, ri) => {
+      State.selectedGuess = {suitIdx: si, rankIdx: ri};
+      document.getElementById('btn-confirm-guess').disabled = false;
+    });
+    gp.dataset.built = '1';
+  }
+}
+
+function showGuessPanel() {
+  document.getElementById('questions-panel').style.display = 'none';
+  document.getElementById('guess-panel').style.display = 'block';
+  buildGuessPicker();
+}
+function hideGuessPanel() {
+  document.getElementById('guess-panel').style.display = 'none';
+  document.getElementById('questions-panel').style.display = 'block';
+}
+
+function askQuestion(questionId) {
+  send({ type: 'ask_question', playerId: State.myPlayerId, roomId: State.roomId, questionId });
+  document.getElementById('questions-panel').style.display = 'none';
+}
+
+function showAnswerPanel() {
+  updateGameScreen(); // will show panel
+}
+
+function answerQuestion(answer, useLie) {
+  if (useLie) {
+    // When lying, we still need to send a boolean — server will flip it
+    // We send true as placeholder; server computes truth and flips
+    send({ type: 'answer_question', playerId: State.myPlayerId, roomId: State.roomId, answer: true, useLie: true });
+  } else {
+    send({ type: 'answer_question', playerId: State.myPlayerId, roomId: State.roomId, answer, useLie: false });
+  }
+  State.pendingQuestion = null;
+  document.getElementById('answer-panel').style.display = 'none';
+}
+
+function confirmGuess() {
+  if (!State.selectedGuess) return;
+  const {suitIdx, rankIdx} = State.selectedGuess;
+  send({ type: 'guess_card', playerId: State.myPlayerId, roomId: State.roomId, suitIndex: suitIdx, rankIndex: rankIdx });
+}
+
+function renderQALog(log) {
+  const el = document.getElementById('qa-log');
+  if (!log || !log.length) {
+    el.innerHTML = '<div class="text-muted text-center" style="padding:16px;font-size:0.95rem;">Вопросов ещё не задавали</div>';
+    return;
+  }
+  const room = State.room;
+  el.innerHTML = log.map(e => {
+    const isYouAsked = e.askerId === State.myPlayerId;
+    const answerStr = e.answer ? 'Да ✓' : 'Нет ✗';
+    const answerClass = e.answer ? 'yes' : 'no';
+    return `
+      <div class="qa-entry ${answerClass}">
+        <div class="qa-question">${isYouAsked ? '❓ Вы:' : `❓ ${esc(e.askerName)}:`} ${esc(e.questionText)}</div>
+        <div class="qa-answer ${answerClass}">${answerStr}
+        </div>
+      </div>
+    `;
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+// ═══════════════════════════════════════
+// GAME OVER
+// ═══════════════════════════════════════
+function showGameOver(msg) {
+  showScreen('screen-gameover');
+  const isWinner = msg.winnerId === State.myPlayerId;
+
+  // Build card display
+  function cardHtml(card, label) {
+    if (!card) return '';
+    const si = ['Spades','Hearts','Diamonds','Clubs'].indexOf(card.suit);
+    const ri = parseInt(card.rank) - 2;
+    const rankName = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'][ri] || card.rank;
+    const suit = ['♠','♥','♦','♣'][si] || '?';
+    const color = (card.suit === 'Hearts' || card.suit === 'Diamonds') ? 'red' : 'black';
+    return `
+      <div class="result-card-box">
+        <div class="result-label">${label}</div>
+        <div class="big-card ${color}">
+          <div class="card-rank">${rankName}</div>
+          <div class="card-suit">${suit}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  const room = State.room;
+  const me = room?.players?.find(p => p.id === State.myPlayerId);
+  const opp = room?.players?.find(p => p.id !== State.myPlayerId);
+
+  document.getElementById('gameover-result').innerHTML = `
+    <div class="result-banner ${isWinner ? 'win' : 'lose'}">
+      <div class="result-title ${isWinner ? 'win' : 'lose'}">
+        ${isWinner ? '🏆 Победа!' : '💀 Поражение'}
+      </div>
+      <div style="margin-bottom:12px;color:var(--muted);">
+        ${msg.guessCorrect
+          ? `${esc(msg.winnerName)} угадал карту!`
+          : `${esc(msg.winnerName)} выиграл, потому что соперник не угадал`}
+      </div>
+      <div class="result-card-reveal">
+        ${cardHtml(msg.guessedCard, 'Названная карта')}
+        ${cardHtml(msg.actualCard, 'Настоящая карта')}
+      </div>
+      ${msg.chipsWon > 0 ? `<div style="margin-top:12px;font-size:1.1rem;color:var(--gold);">🪙 +${msg.chipsWon} фишек</div>` : ''}
+    </div>
+  `;
+
+  // Chips panel
+  if (msg.playerChips && msg.playerChips.length > 0) {
+    document.getElementById('gameover-chips').style.display = 'block';
+    document.getElementById('chips-row').innerHTML = msg.playerChips.map(p => `
+      <div class="chip text-center">
+        <div>${esc(p.playerName)} ${p.playerId === State.myPlayerId ? '(вы)' : ''}</div>
+        <div class="chip-amount">🪙 ${p.chips}</div>
+      </div>
+    `).join('');
+  }
+
+  // Full QA log with lie reveals
+  const qaEl = document.getElementById('gameover-qa-log');
+  if (msg.qaLog && msg.qaLog.length) {
+    qaEl.innerHTML = msg.qaLog.map(e => {
+      const answerClass = e.answer ? 'yes' : 'no';
+      const answerStr = e.answer ? 'Да ✓' : 'Нет ✗';
+      return `
+        <div class="qa-entry ${answerClass}">
+          <div class="qa-question">❓ ${esc(e.askerName)}: ${esc(e.questionText)}</div>
+          <div class="qa-answer ${answerClass}">${answerStr}
+            ${e.wasLie ? '<span class="qa-lie"> 🎭 СОЛГАЛ!</span>' : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  } else {
+    qaEl.innerHTML = '<div class="text-muted text-center" style="padding:16px;">Вопросов не задавали</div>';
+  }
+}
+
+function requestRematch() {
+  send({ type: 'rematch', playerId: State.myPlayerId, roomId: State.roomId });
+  document.getElementById('rematch-status').style.display = 'block';
+  document.getElementById('rematch-status').textContent = 'Ожидаем соперника...';
+}
+
+// ═══════════════════════════════════════
+// UI UTILS
+// ═══════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+let toastTimer;
+function toast(msg, type='info') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 3000);
+}
+
+function esc(str) {
+  if (!str) return '';
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+connect();
+
+// Poll for rooms every 5s when in lobby
+setInterval(() => {
+  if (document.getElementById('screen-lobby').classList.contains('active'))
+    send({ type: 'list_rooms' });
+}, 5000);
+
+// Notify server when tab/window is closed during a game
+window.addEventListener('beforeunload', () => {
+  if (State.roomId && State.myPlayerId && State.ws && State.ws.readyState === WebSocket.OPEN) {
+    // Use sendBeacon-style synchronous send; sendBeacon doesn't support WS, so we use a sync approach
+    try {
+      State.ws.send(JSON.stringify({ type: 'leave_room', playerId: State.myPlayerId, roomId: State.roomId }));
+    } catch(e) {}
+  }
+});
+</script>
+</body>
+</html>
